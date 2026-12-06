@@ -32,6 +32,13 @@ def published_posts(posts=Post.objects):
     )
 
 
+def get_visible_post(user, post_id):
+    post = get_object_or_404(Post, pk=post_id)
+    if post.author != user:
+        post = get_object_or_404(published_posts(), pk=post_id)
+    return post
+
+
 def get_page(request, posts):
     paginator = Paginator(posts, POSTS_ON_PAGE)
     return paginator.get_page(request.GET.get('page'))
@@ -46,9 +53,7 @@ def index(request):
 
 
 def post_detail(request, post_id):
-    post = get_object_or_404(Post, pk=post_id)
-    if post.author != request.user:
-        post = get_object_or_404(published_posts(), pk=post_id)
+    post = get_visible_post(request.user, post_id)
     return render(
         request,
         'blog/detail.html',
@@ -143,7 +148,7 @@ class PostDeleteView(PostMixin, DeleteView):
 
 @login_required
 def add_comment(request, post_id):
-    post = get_object_or_404(Post, pk=post_id)
+    post = get_visible_post(request.user, post_id)
     form = CommentForm(request.POST)
     if form.is_valid():
         comment = form.save(commit=False)
