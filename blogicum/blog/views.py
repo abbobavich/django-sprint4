@@ -16,16 +16,18 @@ User = get_user_model()
 POSTS_ON_PAGE = 10
 
 
-def get_posts(posts=Post.objects):
-    return posts.select_related(
-        'author', 'category', 'location'
-    ).annotate(
+def get_related(posts=Post.objects):
+    return posts.select_related('author', 'category', 'location')
+
+
+def count_comments(posts):
+    return posts.annotate(
         comment_count=Count('comments')
     ).order_by('-pub_date')
 
 
 def published_posts(posts=Post.objects):
-    return get_posts(posts).filter(
+    return get_related(posts).filter(
         pub_date__lte=timezone.now(),
         is_published=True,
         category__is_published=True,
@@ -48,7 +50,7 @@ def index(request):
     return render(
         request,
         'blog/index.html',
-        {'page_obj': get_page(request, published_posts())},
+        {'page_obj': get_page(request, count_comments(published_posts()))},
     )
 
 
@@ -76,7 +78,10 @@ def category_posts(request, category_slug):
         'blog/category.html',
         {
             'category': category,
-            'page_obj': get_page(request, published_posts(category.posts)),
+            'page_obj': get_page(
+                request,
+                count_comments(published_posts(category.posts)),
+            ),
         },
     )
 
@@ -84,13 +89,16 @@ def category_posts(request, category_slug):
 def profile(request, username):
     profile = get_object_or_404(User, username=username)
     if profile == request.user:
-        posts = get_posts(profile.posts)
+        posts = get_related(profile.posts)
     else:
         posts = published_posts(profile.posts)
     return render(
         request,
         'blog/profile.html',
-        {'profile': profile, 'page_obj': get_page(request, posts)},
+        {
+            'profile': profile,
+            'page_obj': get_page(request, count_comments(posts)),
+        },
     )
 
 
