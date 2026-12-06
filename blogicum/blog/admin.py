@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Category, Location, Post
+from .models import Category, Comment, Location, Post
 
 
 @admin.register(Category)
@@ -33,3 +33,9 @@ class PostAdmin(admin.ModelAdmin):
     search_fields = ('title', 'text')
     date_hierarchy = 'pub_date'
     empty_value_display = 'Не задано'
+
+
+@admin.register(Comment)
+class CommentAdmin(admin.ModelAdmin):
+    list_display = ('text', 'post', 'author', 'created_at')
+    search_fields = ('text',)
