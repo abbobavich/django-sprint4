@@ -122,6 +122,8 @@ class PostMixin(LoginRequiredMixin):
     pk_url_kwarg = 'post_id'
 
     def dispatch(self, request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return self.handle_no_permission()
         post = get_object_or_404(Post, pk=kwargs['post_id'])
         if post.author != request.user:
             return redirect('blog:post_detail', post_id=post.id)
@@ -164,6 +166,8 @@ class CommentMixin(LoginRequiredMixin):
     pk_url_kwarg = 'comment_id'
 
     def dispatch(self, request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return self.handle_no_permission()
         comment = get_object_or_404(
             Comment,
             pk=kwargs['comment_id'],
