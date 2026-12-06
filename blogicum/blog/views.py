@@ -151,13 +151,22 @@ class PostDeleteView(PostMixin, DeleteView):
 @login_required
 def add_comment(request, post_id):
     post = get_visible_post(request.user, post_id)
-    form = CommentForm(request.POST)
+    form = CommentForm(request.POST or None)
     if form.is_valid():
         comment = form.save(commit=False)
         comment.author = request.user
         comment.post = post
         comment.save()
-    return redirect('blog:post_detail', post_id=post_id)
+        return redirect('blog:post_detail', post_id=post_id)
+    return render(
+        request,
+        'blog/detail.html',
+        {
+            'post': post,
+            'form': form,
+            'comments': post.comments.select_related('author'),
+        },
+    )
 
 
 class CommentMixin(LoginRequiredMixin):
