@@ -130,8 +130,6 @@ class PostMixin(LoginRequiredMixin):
     pk_url_kwarg = 'post_id'
 
     def dispatch(self, request, *args, **kwargs):
-        if not request.user.is_authenticated:
-            return self.handle_no_permission()
         post = get_object_or_404(Post, pk=kwargs['post_id'])
         if post.author != request.user:
             return redirect('blog:post_detail', post_id=post.id)
@@ -146,11 +144,6 @@ class PostUpdateView(PostMixin, UpdateView):
 
 
 class PostDeleteView(PostMixin, DeleteView):
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context['form'] = PostForm(instance=self.object)
-        return context
 
     def get_success_url(self):
         return reverse('blog:profile', args=(self.request.user.username,))
